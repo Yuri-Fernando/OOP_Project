@@ -23,26 +23,14 @@ Em vez de processar e armazenar continuamente todas as detecções realizadas pe
 
 Fluxo principal:
 
-```text
-Webcam
-   ↓
-Frame
-   ↓
-YOLOv8
-   ↓
-Detecções
-   ↓
-Filtro de Classes
-   ↓
-Comparação com Estado Anterior
-   ↓
-Novo Objeto?
-   ├── Não → Continua monitorando
-   └── Sim → Evento
-                    ↓
-              Captura de imagem
-                    ↓
-              Visualização / Output
+```mermaid
+flowchart TB
+    cam["Webcam"] --> fr["Frame"] --> yolo["YOLOv8"] --> det["Detecções"]
+    det --> fil["Filtro de classes"] --> cmp["Comparação com estado anterior"]
+    cmp --> q{"Novo objeto?"}
+    q -->|"Não"| mon["Continua monitorando"]
+    q -->|"Sim"| ev["Evento"]
+    ev --> cap["Captura de imagem"] --> vis["Visualização / Output"]
 ```
 
 Essa abordagem reduz saídas redundantes e cria uma base para sistemas orientados a eventos.
@@ -116,46 +104,14 @@ O que este projeto demonstra:
 
 O projeto foi organizado com separação clara de responsabilidades.
 
-```text
-                    ┌──────────────────┐
-                    │     Webcam       │
-                    └────────┬─────────┘
-                             │
-                             ▼
-                    ┌──────────────────┐
-                    │     Pipeline     │
-                    │  Orchestration    │
-                    └────────┬─────────┘
-                             │
-                             ▼
-                    ┌──────────────────┐
-                    │     Detector     │
-                    │     YOLOv8       │
-                    └────────┬─────────┘
-                             │
-                             ▼
-                    ┌──────────────────┐
-                    │    Processor     │
-                    │ Filtering / Rules│
-                    └────────┬─────────┘
-                             │
-                             ▼
-                    ┌──────────────────┐
-                    │ Event Detection  │
-                    │ State Comparison  │
-                    └────────┬─────────┘
-                             │
-                             ▼
-                    ┌──────────────────┐
-                    │    Visualizer    │
-                    │ Boxes / Labels   │
-                    └────────┬─────────┘
-                             │
-                             ▼
-                    ┌──────────────────┐
-                    │      Output      │
-                    │ Capture / Images │
-                    └──────────────────┘
+```mermaid
+flowchart TB
+    cam["Webcam"] --> pipe["Pipeline<br/>Orchestration"]
+    pipe --> det["Detector<br/>YOLOv8"]
+    det --> proc["Processor<br/>Filtering / Rules"]
+    proc --> evd["Event Detection<br/>State Comparison"]
+    evd --> vis["Visualizer<br/>Boxes / Labels"]
+    vis --> outp["Output<br/>Capture / Images"]
 ```
 
 ### Componentes
@@ -172,18 +128,9 @@ O projeto foi organizado com separação clara de responsabilidades.
 
 Fluxo do Pipeline:
 
-```text
-Capture
-   ↓
-Detect
-   ↓
-Process
-   ↓
-Evaluate Event
-   ↓
-Visualize
-   ↓
-Save Output
+```mermaid
+flowchart LR
+    c1["Capture"] --> c2["Detect"] --> c3["Process"] --> c4["Evaluate Event"] --> c5["Visualize"] --> c6["Save Output"]
 ```
 
 ### Versão 2.0 — Extensão de Arquitetura
@@ -192,12 +139,10 @@ A V1 para no YOLO: detectar, filtrar, desenhar. A V2 mantém esse pipeline intac
 um segundo estágio de CNN sobre ele — um classificador **ResNet** rodando sobre o recorte de
 cada objeto detectado.
 
-```text
-VisionGuard
-     │
-     ├── YOLOv8 → Object Detection
-     │
-     └── ResNet → Image Classification / Feature Extraction
+```mermaid
+flowchart LR
+    vg["VisionGuard"] --> yolo["YOLOv8"] --> od["Object Detection"]
+    vg --> rn["ResNet"] --> ic["Image Classification /<br/>Feature Extraction"]
 ```
 
 O que foi adicionado:
@@ -257,12 +202,15 @@ O que foi adicionado:
   minúsculo + tensores sintéticos, rápidos, mas exercitando os ataques
   reais).
 
-```text
-imagem normal ──▶ YOLOv8 ──▶ crop ──▶ ResNet ──▶ classe
-imagem + δ (FGSM/PGD/patch) ──▶ ResNet ──▶ classe errada
-       │
-       ▼
-adversarial training ──▶ ResNet mais robusta
+```mermaid
+flowchart LR
+    subgraph normal["Fluxo normal"]
+        im["Imagem normal"] --> y["YOLOv8"] --> cr["Crop"] --> r1["ResNet"] --> c1["Classe"]
+    end
+    subgraph ataque["Ataque"]
+        ia["Imagem + δ<br/>FGSM / PGD / patch"] --> r2["ResNet"] --> c2["Classe errada"]
+    end
+    ia --> at["Adversarial training"] --> rr["ResNet mais robusta"]
 ```
 
 Por quê: um classificador de visão em produção não é só *treinar → accuracy →
@@ -299,14 +247,9 @@ Frame 4 → Novo objeto → EVENTO
 
 Resultado:
 
-```text
-Novo objeto
-   ↓
-Evento
-   ↓
-Captura
-   ↓
-Output
+```mermaid
+flowchart LR
+    n["Novo objeto"] --> e["Evento"] --> c["Captura"] --> o["Output"]
 ```
 
 Essa lógica cria uma base para aplicações de monitoramento em que o evento, e não cada frame, é o principal elemento de interesse.
@@ -358,8 +301,9 @@ O sistema evita salvar imagens quando a detecção corresponde ao mesmo estado o
 
 ## 🧪 Desenvolvimento Experimental
 
-```text
-V1 detecção + eventos ──▶ V2 classificação ResNet ──▶ V3 ataque · medição · hardening
+```mermaid
+flowchart LR
+    v1["V1<br/>detecção + eventos"] --> v2["V2<br/>classificação ResNet"] --> v3["V3<br/>ataque · medição · hardening"]
 ```
 
 Achados registrados no próprio projeto (ver Limitações): smartwatches podem ser classificados como `cell phone` pelo modelo COCO, e a comparação de estado é simples (sem tracking persistente), o que motivou a lista de melhorias futuras.
@@ -402,16 +346,12 @@ A arquitetura pode servir como base para:
 
 ## 🔭 Visão de Longo Prazo
 
-```text
-Detecção por eventos (V1)
-   ↓
-Classificação e embeddings (V2)
-   ↓
-Robustez adversarial (V3)
-   ↓
-Tracking multiobjeto · API · alertas · persistência de eventos
-   ↓
-Edge deployment (Jetson Nano / Raspberry Pi)
+```mermaid
+flowchart TB
+    l1["Detecção por eventos (V1)"] --> l2["Classificação e embeddings (V2)"]
+    l2 --> l3["Robustez adversarial (V3)"]
+    l3 --> l4["Tracking multiobjeto · API<br/>alertas · persistência de eventos"]
+    l4 --> l5["Edge deployment<br/>Jetson Nano / Raspberry Pi"]
 ```
 
 ---
@@ -505,7 +445,7 @@ OOP_Project/
 │   │   ├── pipeline.py          # orquestração V1
 │   │   ├── classifier_v2.py     # ResNetClassifier (V2)
 │   │   └── pipeline_v2.py       # VisionPipelineV2 (V2)
-│   ├── adversarial/             # FGSM, PGD, patch, corrupções, robustez, adversarial training (V3)
+│   ├── adversarial/             # ataques, robustez e adversarial training (V3)
 │   └── utils/
 │       └── helpers.py
 ├── tests/
