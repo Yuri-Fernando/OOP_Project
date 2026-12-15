@@ -267,9 +267,7 @@ como alvo de detecção, enquanto classes irrelevantes podem ser ignoradas.
 Exemplo:
 
 ```text
-New detection: ['cell phone']
-        ↓
-outputs/detect_1700000000.jpg
+New detection: ['cell phone']  →  outputs/detect_1700000000.jpg
 ```
 
 O arquivo é salvo somente quando um novo objeto relevante é identificado.
